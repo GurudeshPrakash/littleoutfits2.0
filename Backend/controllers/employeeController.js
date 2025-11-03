@@ -1,0 +1,86 @@
+import Employee from "../models/Employee.js";
+import bcrypt from "bcryptjs";
+
+// Create Employee
+export const addEmployee = async (req, res) => {
+  try {
+    const { empName, empEmail, empPassword, role, phone, address } = req.body;
+    
+    if (!empName || !empEmail || !empPassword || !role) {
+      return res.status(400).json({ message: "All required fields must be filled." });
+    }
+    
+    const existingEmployee = await Employee.findOne({ empEmail });
+    if (existingEmployee) {
+      return res.status(400).json({ message: "Employee already exists." });
+    }
+    
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(empPassword, salt);
+    
+    const newEmployee = new Employee({
+      empName,
+      empEmail,
+      empPassword: hashedPassword,
+      role,
+      phone,
+      address,
+    });
+    
+    await newEmployee.save();
+    res.status(201).json({ message: "Employee added successfully." });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Get All Employees
+export const getAllEmployees = async (req, res) => {
+  try {
+    const employees = await Employee.find();
+    res.status(200).json(employees);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Get Single Employee
+export const getEmployeeById = async (req, res) => {
+  try {
+    const employee = await Employee.findById(req.params.id);
+    if (!employee) return res.status(404).json({ message: "Employee not found." });
+    res.status(200).json(employee);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Update Employee
+export const updateEmployee = async (req, res) => {
+  try {
+    const { empName, empEmail, empPassword, role, phone, address } = req.body;
+    
+    let updatedFields = { empName, empEmail, role, phone, address };
+    if (empPassword) {
+      const salt = await bcrypt.genSalt(10);
+      updatedFields.empPassword = await bcrypt.hash(empPassword, salt);
+    }
+    
+    const updatedEmployee = await Employee.findByIdAndUpdate(req.params.id, updatedFields, { new: true });
+    if (!updatedEmployee) return res.status(404).json({ message: "Employee not found." });
+    res.status(200).json({ message: "Employee updated successfully.", updatedEmployee });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Delete Employee
+export const deleteEmployee = async (req, res) => {
+  try {
+    const employee = await Employee.findByIdAndDelete(req.params.id);
+    if (!employee) return res.status(404).json({ message: "Employee not found." });
+    res.status(200).json({ message: "Employee deleted successfully." });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
